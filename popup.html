@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhishHunter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg:       #0a0c0f;
+    --surface:  #111318;
+    --border:   #1e2128;
+    --border2:  #2a2f3a;
+    --accent:   #00e5a0;
+    --accent2:  #00b87a;
+    --danger:   #ff4d6d;
+    --warn:     #ffb347;
+    --text:     #e8eaf0;
+    --muted:    #6b7280;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: 420px;
+    min-height: 540px;
+    max-height: 640px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #0d1117 0%, #111820 100%);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 0 12px rgba(0,229,160,0.3);
+  }
+
+  .header-text h1 {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  .header-text p {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .header-badge {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: rgba(0,229,160,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.2);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--surface);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 9px 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .tab.active {
+    color: var(--accent);
+  }
+
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 20%; right: 20%;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+  }
+
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ── Panels ── */
+  .panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+  .panel.active { display: flex; }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+
+  /* ── Form elements ── */
+  label {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 8px 10px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.15s;
+    line-height: 1.5;
+  }
+
+  textarea:focus, input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,229,160,0.1);
+  }
+
+  textarea::placeholder, input::placeholder { color: var(--muted); }
+
+  .field { margin-bottom: 12px; }
+
+  /* ── Options row ── */
+  .options-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .opt-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--muted);
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .opt-chip input { display: none; }
+
+  .opt-chip.checked {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,160,0.08);
+  }
+
+  .opt-chip:hover { border-color: var(--border2); color: var(--text); }
+  .opt-chip.checked:hover { border-color: var(--accent2); }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 7px;
+    border: none;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0a0c0f;
+  }
+
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,229,160,0.25); }
+  .btn-primary:active { transform: none; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-danger {
+    background: rgba(255,77,109,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255,77,109,0.3);
+    margin-top: 8px;
+  }
+
+  .btn-danger:hover { background: rgba(255,77,109,0.18); }
+
+  .btn-sm {
+    width: auto;
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+  /* ── Progress ── */
+  .progress-section {
+    display: none;
+    margin-bottom: 12px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+  }
+
+  .progress-section.visible { display: block; }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .progress-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .progress-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .progress-bar-bg {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  .progress-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── Results ── */
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .results-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+  }
+
+  .found-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .found-count.has-results {
+    background: rgba(255,77,109,0.12);
+    color: var(--danger);
+    border: 1px solid rgba(255,77,109,0.25);
+  }
+
+  .found-count.no-results {
+    background: rgba(0,229,160,0.08);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.2);
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--danger);
+    border-radius: 8px 0 0 8px;
+  }
+
+  .result-card:hover { border-color: rgba(255,77,109,0.35); }
+
+  .result-url {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--danger);
+    word-break: break-all;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .result-url a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .result-url a:hover { text-decoration: underline; }
+
+  .result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  .tag-200 { background: rgba(255,77,109,0.15); color: var(--danger); }
+  .tag-301, .tag-302 { background: rgba(255,179,71,0.15); color: var(--warn); }
+  .tag-path { background: rgba(107,114,128,0.15); color: var(--muted); }
+
+  .result-title {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  /* ── Domain card (grouped results) ── */
+  .domain-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    animation: slide-in 0.2s ease-out;
+  }
+
+  .domain-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,77,109,0.06);
+  }
+
+  .domain-icon { font-size: 11px; flex-shrink: 0; }
+
+  .domain-name {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--danger);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .domain-count {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    background: rgba(255,77,109,0.12);
+    color: var(--danger);
+    flex-shrink: 0;
+  }
+
+  .paths-list { padding: 4px 0; }
+
+  .path-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+
+  .path-row:last-child { border-bottom: none; }
+  .path-row:hover { background: rgba(255,255,255,0.03); }
+
+  .path-row-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .path-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .path-link {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.12s;
+  }
+
+  .path-link:hover { color: var(--accent); text-decoration: underline; }
+
+  .path-title {
+    font-size: 10px;
+    color: var(--muted);
+    font-style: italic;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+  }
+
+  .path-row-actions {
+    display: flex;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    width: 26px; height: 26px;
+    border: none;
+    background: transparent;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.12s;
+    padding: 0;
+  }
+
+  .icon-btn:hover { background: rgba(255,255,255,0.07); }
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 40px 20px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .empty-icon { font-size: 32px; opacity: 0.4; }
+  .empty-text { font-size: 12px; line-height: 1.6; }
+
+  /* ── Wordlist tab ── */
+  .wordlist-controls {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .wordlist-textarea {
+    height: 240px;
+    font-size: 10px;
+    line-height: 1.8;
+  }
+
+  .wl-stats {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* ── Status banner (segundo plano) ── */
+  .status-banner {
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    margin-bottom: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    animation: slide-in 0.2s ease-out;
+  }
+
+  .status-banner-info {
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.25);
+    color: var(--accent);
+  }
+
+  .status-banner-warn {
+    background: rgba(255,179,71,0.08);
+    border: 1px solid rgba(255,179,71,0.25);
+    color: var(--warn);
+  }
+
+  /* ── Wordlist sub-tabs ── */
+  .wl-subtabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .wl-subtab {
+    flex: 1;
+    padding: 7px 0;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: -1px;
+    text-align: center;
+  }
+
+  .wl-subtab.active  { color: var(--accent); border-bottom-color: var(--accent); }
+  .wl-subtab:hover:not(.active) { color: var(--text); }
+
+  .wl-panel          { display: none; }
+  .wl-panel.active   { display: block; }
+
+  /* ── History tab ── */
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .history-item:hover { border-color: var(--border2); }
+
+  .history-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .history-dot.danger { background: var(--danger); box-shadow: 0 0 6px rgba(255,77,109,0.5); }
+  .history-dot.safe { background: var(--accent); }
+  .history-dot.partial { background: var(--warn); }
+
+  .history-info { flex: 1; min-width: 0; }
+  .history-url { font-family: var(--mono); font-size: 10px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history-meta { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+  .history-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255,77,109,0.1);
+    color: var(--danger);
+    flex-shrink: 0;
+  }
+
+  /* ── Sub-badge (subdomínios) ── */
+  .sub-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(0,229,160,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.2);
+    flex-shrink: 0;
+  }
+
+  /* ── History expand ── */
+  .history-item-wrap { margin-bottom: 6px; }
+
+  .history-chevron {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: 4px;
+    flex-shrink: 0;
+    transition: transform 0.15s;
+  }
+
+  .history-details {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    overflow: hidden;
+    transition: max-height 0.2s ease;
+    max-height: 600px;
+  }
+
+  .history-details.collapsed { max-height: 0; border: none; }
+
+  .history-group { padding: 8px 10px 4px; }
+
+  .history-group-header {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 5px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .history-path-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .history-path-row:last-of-type { border-bottom: none; }
+
+  .history-path-link {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+
+  .history-path-link:hover { color: var(--accent); text-decoration: underline; }
+
+  .history-load-btn {
+    margin: 8px 10px 10px;
+    width: calc(100% - 20px);
+  }
+
+  .history-item {
+    border-radius: 6px;
+  }
+
+  .history-item-wrap .history-item {
+    border-radius: 6px 6px 0 0;
+  }
+
+  .history-item-wrap .history-details:not(.collapsed) + * ,
+  .history-item-wrap:has(.history-details:not(.collapsed)) .history-item {
+    border-radius: 6px 6px 0 0;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  /* ── Animations ── */
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .scanning-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse-dot 1s ease-in-out infinite;
+    margin-right: 4px;
+  }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card { animation: slide-in 0.2s ease-out; }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 12px 0;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">🎣</div>
+  <div class="header-text">
+    <h1>PhishHunter</h1>
+    <p>Brand Protection Scanner</p>
+  </div>
+  <span class="header-badge">v1.0</span>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" data-tab="scan">Varredura</button>
+  <button class="tab" data-tab="results">Resultados</button>
+  <button class="tab" data-tab="wordlist">Wordlist</button>
+  <button class="tab" data-tab="history">Histórico</button>
+</div>
+
+<!-- ── TAB: SCAN ── -->
+<div class="panel active" id="tab-scan">
+  <div class="panel-body">
+
+    <div class="field">
+      <label>URLs suspeitas (uma por linha)</label>
+      <textarea id="urlInput" rows="5" placeholder="exemplo.com&#10;site-falso.com.br&#10;https://phishing-site.net"></textarea>
+    </div>
+
+    <div class="section-label">Opções de varredura</div>
+    <div class="options-row">
+      <label class="opt-chip checked" id="chip-head">
+        <input type="checkbox" id="opt-head" checked>
+        ⚡ Modo HEAD (rápido)
+      </label>
+      <label class="opt-chip" id="chip-3xx">
+        <input type="checkbox" id="opt-3xx">
+        🔀 Incluir redirecionamentos
+      </label>
+      <label class="opt-chip checked" id="chip-https">
+        <input type="checkbox" id="opt-https" checked>
+        🔒 Forçar HTTPS
+      </label>
+      <label class="opt-chip" id="chip-subdomains">
+        <input type="checkbox" id="opt-subdomains">
+        🌐 Testar subdomínios
+      </label>
+    </div>
+
+    <div class="section-label">Wordlist</div>
+    <div class="options-row">
+      <label class="opt-chip checked" id="chip-wl-builtin">
+        <input type="radio" name="wl" id="wl-builtin" value="builtin" checked>
+        📦 Padrão phishing
+      </label>
+      <label class="opt-chip" id="chip-wl-custom">
+        <input type="radio" name="wl" id="wl-custom" value="custom">
+        ✏️ Customizada
+      </label>
+      <label class="opt-chip" id="chip-wl-none">
+        <input type="radio" name="wl" id="wl-none" value="none">
+        🚫 Só raiz
+      </label>
+    </div>
+
+    <!-- Progress section -->
+    <div class="progress-section" id="progressSection">
+      <div class="progress-header">
+        <span class="progress-label"><span class="scanning-dot"></span>Varrendo...</span>
+        <span class="progress-count" id="progressCount">0 / 0</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-status" id="progressStatus">Iniciando varredura...</div>
+    </div>
+
+    <button class="btn btn-primary" id="btnScan">
+      🔍 Iniciar Varredura
+    </button>
+    <button class="btn btn-danger" id="btnCancel" style="display:none">
+      ✕ Cancelar
+    </button>
+  </div>
+</div>
+
+<!-- ── TAB: RESULTS ── -->
+<div class="panel" id="tab-results">
+  <div class="panel-body">
+
+    <div id="restoredBanner" style="display:none; align-items:center; gap:8px; padding:8px 10px; background:rgba(255,179,71,0.08); border:1px solid rgba(255,179,71,0.25); border-radius:7px; margin-bottom:10px; font-size:11px; color:var(--warn);">
+      <span>🕐</span>
+      <span style="flex:1">Resultados da última varredura restaurados</span>
+      <button id="btnClearResults" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:0;">✕ Limpar</button>
+    </div>
+
+    <div class="results-header">
+      <span class="results-title">URLs Ativas Detectadas</span>
+      <span class="found-count no-results" id="foundCount">0 encontrados</span>
+    </div>
+
+    <div id="resultsList">
+      <div class="empty-state">
+        <div class="empty-icon">🛡️</div>
+        <div class="empty-text">Nenhuma varredura realizada ainda.<br>Execute uma varredura na aba anterior.</div>
+      </div>
+    </div>
+
+    <div id="resultsActions" style="display:none">
+      <div class="divider"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-ghost btn-sm" id="btnExportCSV">📄 Exportar CSV</button>
+        <button class="btn btn-ghost btn-sm" id="btnExportJSON">{ } Exportar JSON</button>
+        <button class="btn btn-ghost btn-sm" id="btnCopyAll">📋 Copiar URLs</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── TAB: WORDLIST ── -->
+<div class="panel" id="tab-wordlist">
+  <div class="panel-body" style="padding-top:10px;">
+
+    <!-- Sub-tabs -->
+    <div class="wl-subtabs">
+      <button class="wl-subtab active" data-wl="paths">📄 Paths</button>
+      <button class="wl-subtab" data-wl="subdomains">🌐 Subdomínios</button>
+    </div>
+
+    <!-- Paths panel -->
+    <div class="wl-panel active" id="wl-panel-paths">
+      <div class="wl-stats" id="wlStats">0 entradas</div>
+      <div class="wordlist-controls">
+        <button class="btn btn-ghost btn-sm" id="btnWlReset">↺ Padrão</button>
+        <button class="btn btn-ghost btn-sm" id="btnWlImport">⬆ Importar .txt</button>
+        <input type="file" id="wlFileInput" accept=".txt" style="display:none">
+      </div>
+      <label>Uma entrada por linha</label>
+      <textarea class="wordlist-textarea" id="wordlistEditor" placeholder="login&#10;pagamento.html&#10;conta&#10;..."></textarea>
+      <div style="margin-top:8px;">
+        <button class="btn btn-primary" id="btnWlSave">💾 Salvar Paths</button>
+      </div>
+    </div>
+
+    <!-- Subdomains panel -->
+    <div class="wl-panel" id="wl-panel-subdomains">
+      <div class="wl-stats" id="wlSubStats">0 entradas</div>
+      <div class="wordlist-controls">
+        <button class="btn btn-ghost btn-sm" id="btnSubReset">↺ Padrão</button>
+        <button class="btn btn-ghost btn-sm" id="btnSubImport">⬆ Importar .txt</button>
+        <input type="file" id="subFileInput" accept=".txt" style="display:none">
+      </div>
+      <label>Um subdomínio por linha (sem ponto)</label>
+      <textarea class="wordlist-textarea" id="subdomainEditor" placeholder="www&#10;app&#10;loja&#10;pagamento&#10;..."></textarea>
+      <div style="margin-top:8px;">
+        <button class="btn btn-primary" id="btnSubSave">💾 Salvar Subdomínios</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── TAB: HISTORY ── -->
+<div class="panel" id="tab-history">
+  <div class="panel-body">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="section-label">Varreduras anteriores</span>
+      <button class="btn btn-ghost btn-sm" id="btnClearHistory">🗑 Limpar</button>
+    </div>
+    <div id="historyList">
+      <div class="empty-state">
+        <div class="empty-icon">📂</div>
+        <div class="empty-text">Nenhuma varredura no histórico ainda.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="wordlists/phishing.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
